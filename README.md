@@ -1,8 +1,10 @@
 # Mistria Hold to Plant
 
-Hold down the button with seeds in your hand in Fields of Mistria, and keep planting while you walk around.
+Hold down the button in Fields of Mistria and keep planting, or keep harvesting, while you walk around.
 
 Made for game version **1.0.9**. This is an early version: tested outside the game, not yet played through.
+
+## Planting
 
 - Hold the left mouse button (or whichever button you use tools with). Every free square of tilled soil you point at gets a seed, without stopping you each time.
 - Clicking while you walk plants without stopping too.
@@ -10,13 +12,20 @@ Made for game version **1.0.9**. This is an early version: tested outside the ga
 - It works for crop seeds and grass starters. Saplings, the Magic Key and everything else stay as they are.
 - With the **Superb Sower** perk, holding while you stand still charges up a bigger area, as usual. Start walking first, then press, to plant square by square.
 
+## Harvesting
+
+- Hold **E** (or whichever button you use things with). Every ripe plant you come close to is picked, one after the other.
+- It works for crops, wild plants, berry bushes and trees with fruit on them, on foot, riding or swimming.
+- Your reach is the same as when you press the button. Walk along a row to pick all of it, or between two rows to pick both.
+- Only ripe plants are picked. Holding the button never opens, talks to or shakes anything else, and the Magic Key stays as it is.
+
 ## Achievements
 
-The planting itself is the game's own step, so each seed costs the same energy, gives the same skill points and uses your perks the same way. Only the short animation that stops you is left out.
+Planting and harvesting are the game's own steps, so each plant costs the same energy, gives the same skill points, counts once and uses your perks the same way. Only the short planting animation that stops you is left out.
 
 ## Your save
 
-The mod adds nothing to your save. To switch it off, set `hold_to_plant` to `false` in `mod_data\holdplant\holdplant.json` while the game is closed.
+The mod adds nothing to your save. To switch off either half, set `hold_to_plant` or `hold_to_harvest` to `false` in `mod_data\holdplant\holdplant.json` while the game is closed.
 
 ## Install
 

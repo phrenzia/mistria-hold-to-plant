@@ -3,14 +3,17 @@
 // Keep the button down with seeds in your hand, and every free square of soil you point at gets one, also while
 // you walk. The planting itself is the game's own step, so seeds, skill points, energy and perks are the same.
 // Only the short animation that stops you is left out.
+//
+// Holding the button you use things with does the same for harvesting: every ripe plant you come close to is
+// picked, one after the other, with the game's own harvest step.
 
-#macro HOLDPLANT_VERSION "0.1.0"
+#macro HOLDPLANT_VERSION "0.2.0"
 #macro HOLDPLANT_NAME "holdplant"
 // Frames the button has to be down before it counts as holding, so one click stays one seed.
 #macro HOLDPLANT_WAIT 12
 
 function holdplant_rt() {
-    if (global[$ "__holdplant"] == undefined) { global.__holdplant = { registered: false, on: undefined, held: 0, passed: [] }; }
+    if (global[$ "__holdplant"] == undefined) { global.__holdplant = { registered: false, on: undefined, held: 0, passed: [], harvest: true, use_held: 0 }; }
     return global.__holdplant;
 }
 function holdplant_register_callbacks() {
@@ -19,14 +22,17 @@ function holdplant_register_callbacks() {
     _rt.registered = true;
     mmapi_guard("items.use_guard", holdplant_guard);
     mmapi_register(holdplant_tick);
+    mmapi_register(holdplant_harvest_tick);
 }
-// Setting in mod_data/holdplant/holdplant.json
+// Settings in mod_data/holdplant/holdplant.json
 function holdplant_on() {
     var _rt = holdplant_rt();
     if (_rt.on == undefined) {
-        var _c = { hold_to_plant: mmapi_config_bool(mmapi_config_read_valid(HOLDPLANT_NAME, 1), "hold_to_plant", true) };
+        var _src = mmapi_config_read_valid(HOLDPLANT_NAME, 1);
+        var _c = { hold_to_plant: mmapi_config_bool(_src, "hold_to_plant", true), hold_to_harvest: mmapi_config_bool(_src, "hold_to_harvest", true) };
         mmapi_config_write(HOLDPLANT_NAME, 1, _c);
         _rt.on = _c.hold_to_plant;
+        _rt.harvest = _c.hold_to_harvest;
     }
     return _rt.on;
 }
@@ -104,6 +110,36 @@ function holdplant_tick() {
         if (holdplant_fits(_item, _rt.passed[_i])) { holdplant_plant(_item, _rt.passed[_i]); }
     }
     _rt.passed = [];
+}
+
+// ---- harvesting ----
+// Ripe crops, wild plants, berry bushes and trees with fruit on them. Nothing else, so holding the button never
+// opens, talks or shakes. The Magic Key stays with the game here too.
+function holdplant_ripe(_node) {
+    if (_node == undefined || _node.object_id == undefined || _node.object_id == ObjectId.MagicKey) { return false; }
+    switch (object_id_to_object_category(_node.object_id)) {
+        case ObjectCategory.Crop: case ObjectCategory.Bush: return can_interact(_node);
+        case ObjectCategory.Tree: return _node.has_fruit == true && can_interact(_node);
+        default: return false;
+    }
+}
+// On foot, riding or swimming, with nothing else going on: the moments in which the game itself lets you harvest.
+function holdplant_can_harvest() {
+    if (!instance_exists(Game) || !instance_exists(obj_ari) || GRID == undefined || ARI == undefined || game_paused() || MIST.is_running()) { return false; }
+    if (!matches(obj_ari.fsm.current_state_id(), PlayerState.Default, PlayerState.MountDefault, PlayerState.Swim) || obj_ari.fsm.next_state != undefined) { return false; }
+    return ARI.held_animal_id == undefined;
+}
+// The press itself is the game's. After that, whatever the game would pick next is picked without another press.
+function holdplant_harvest_tick() {
+    var _rt = holdplant_rt();
+    holdplant_on();                                                   // reads the settings the first time
+    if (!_rt.harvest || !holdplant_can_harvest() || !INPUT.check(InputId.Interact)) { _rt.use_held = 0; return; }
+    _rt.use_held++;
+    if (_rt.use_held < HOLDPLANT_WAIT) { return; }
+    var _near = find_nearest_interactable(obj_ari.collision_list, obj_ari);
+    if (_near == undefined || !holdplant_ripe(_near[$ "node"])) { return; }
+    var _pick = _near.attempt_interact(true);
+    if (_pick != undefined) { _pick(); }
 }
 
 mmapi_mod_declare(HOLDPLANT_NAME, HOLDPLANT_VERSION);
